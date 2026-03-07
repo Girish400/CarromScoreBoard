@@ -3,147 +3,197 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Carrom Scoresheet</title>
+    <title>Score Board</title>
     <style>
         :root {
-            --primary: #5d4037;
-            --accent: #d32f2f;
-            --bg: #f5f5f5;
+            --primary: #2c3e50;
+            --accent: #3498db;
+            --success: #27ae60;
+            --danger: #e74c3c;
+            --bg: #ecf0f1;
             --white: #ffffff;
         }
 
         body {
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
             background-color: var(--bg);
-            display: flex;
-            justify-content: center;
+            margin: 0;
             padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
         }
 
-        .scoreboard {
-            background: var(--white);
-            padding: 2rem;
-            border-radius: 15px;
-            box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+        .container {
             width: 100%;
-            max-width: 500px;
+            max-width: 800px;
             text-align: center;
         }
 
-        h1 { color: var(--primary); margin-bottom: 1.5rem; }
+        h1 { color: var(--primary); font-size: 2.5rem; margin-bottom: 2rem; }
 
-        .teams-container {
+        #teams-grid {
             display: grid;
-            grid-template-columns: 1fr 1fr;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
             gap: 20px;
-            margin-bottom: 20px;
+            margin-bottom: 30px;
         }
 
         .team-box {
-            padding: 15px;
-            border: 2px solid #eee;
-            border-radius: 10px;
+            background: var(--white);
+            padding: 25px;
+            border-radius: 15px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+            position: relative;
         }
 
-        input.team-name {
-            width: 90%;
+        .team-name {
+            width: 100%;
             border: none;
-            border-bottom: 2px solid #ddd;
+            border-bottom: 3px solid #eee;
             text-align: center;
-            font-weight: bold;
-            font-size: 1.1rem;
-            margin-bottom: 10px;
+            font-weight: 800;
+            font-size: 1.4rem;
+            margin-bottom: 15px;
             outline: none;
+            color: var(--primary);
+            padding-bottom: 5px;
         }
 
-        input.team-name:focus { border-bottom-color: var(--primary); }
+        .team-name:focus { border-bottom-color: var(--accent); }
 
         .score-display {
-            font-size: 3rem;
-            font-weight: bold;
-            margin: 10px 0;
+            font-size: 4.5rem;
+            font-weight: 900;
+            margin: 15px 0;
             color: var(--primary);
         }
 
-        .controls button {
-            padding: 8px 15px;
-            margin: 5px;
-            cursor: pointer;
-            border: none;
-            border-radius: 5px;
-            background: #eee;
-            transition: 0.2s;
+        .controls {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
         }
 
-        .controls button:hover { background: #ddd; }
-
-        .queen-btn {
-            background-color: var(--accent) !important;
-            color: white;
+        /* Bigger Buttons */
+        .btn-score {
+            width: 80px;
+            height: 80px;
+            font-size: 2rem;
             font-weight: bold;
-        }
-
-        .queen-btn:hover { opacity: 0.9; }
-
-        .reset-btn {
-            margin-top: 30px;
-            background-color: #333;
-            color: white;
-            padding: 12px 30px;
-            border: none;
-            border-radius: 25px;
             cursor: pointer;
-            width: 100%;
-            font-size: 1rem;
+            border: none;
+            border-radius: 50%;
+            transition: transform 0.1s, background 0.2s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
         }
 
-        .reset-btn:hover { background-color: #000; }
+        .btn-plus { background-color: var(--success); color: white; }
+        .btn-minus { background-color: var(--danger); color: white; }
+        
+        .btn-score:active { transform: scale(0.9); }
+        .btn-score:hover { opacity: 0.9; }
+
+        .action-bar {
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+            margin-top: 20px;
+        }
+
+        .btn-action {
+            padding: 15px 30px;
+            border: none;
+            border-radius: 50px;
+            cursor: pointer;
+            font-size: 1rem;
+            font-weight: bold;
+            color: white;
+            transition: 0.3s;
+        }
+
+        .add-btn { background-color: var(--accent); }
+        .reset-btn { background-color: #34495e; }
+
+        .btn-action:hover { filter: brightness(1.1); }
+
+        .remove-team {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            background: none;
+            border: none;
+            color: #ccc;
+            cursor: pointer;
+            font-size: 1.2rem;
+        }
+        .remove-team:hover { color: var(--danger); }
     </style>
 </head>
 <body>
 
-<div class="scoreboard">
-    <h1>Carrom Score</h1>
+<div class="container">
+    <h1>Score Board</h1>
     
-    <div class="teams-container">
+    <div id="teams-grid">
         <div class="team-box">
-            <input type="text" class="team-name" placeholder="Team 1 Name" value="Team A">
-            <div id="score1" class="score-display">0</div>
+            <button class="remove-team" onclick="this.parentElement.remove()">×</button>
+            <input type="text" class="team-name" placeholder="Team Name" value="Team 1">
+            <div class="score-display">0</div>
             <div class="controls">
-                <button onclick="changeScore('score1', 1)">+1</button>
-                <button onclick="changeScore('score1', -1)">-1</button>
-                <button class="queen-btn" onclick="changeScore('score1', 5)">Queen (+5)</button>
+                <button class="btn-score btn-minus" onclick="changeScore(this, -1)">−</button>
+                <button class="btn-score btn-plus" onclick="changeScore(this, 1)">+</button>
             </div>
         </div>
 
         <div class="team-box">
-            <input type="text" class="team-name" placeholder="Team 2 Name" value="Team B">
-            <div id="score2" class="score-display">0</div>
+            <button class="remove-team" onclick="this.parentElement.remove()">×</button>
+            <input type="text" class="team-name" placeholder="Team Name" value="Team 2">
+            <div class="score-display">0</div>
             <div class="controls">
-                <button onclick="changeScore('score2', 1)">+1</button>
-                <button onclick="changeScore('score2', -1)">-1</button>
-                <button class="queen-btn" onclick="changeScore('score2', 5)">Queen (+5)</button>
+                <button class="btn-score btn-minus" onclick="changeScore(this, -1)">−</button>
+                <button class="btn-score btn-plus" onclick="changeScore(this, 1)">+</button>
             </div>
         </div>
     </div>
 
-    <button class="reset-btn" onclick="resetBoard()">Reset Scoreboard</button>
+    <div class="action-bar">
+        <button class="btn-action add-btn" onclick="addNewTeam()">+ Add New Team</button>
+        <button class="btn-action reset-btn" onclick="resetAll()">Reset All Scores</button>
+    </div>
 </div>
 
 <script>
-    function changeScore(teamId, points) {
-        const scoreElement = document.getElementById(teamId);
-        let currentScore = parseInt(scoreElement.innerText);
-        
-        // Prevent negative scores if you want, or allow them for fouls
-        currentScore += points;
-        scoreElement.innerText = currentScore < 0 ? 0 : currentScore;
+    function changeScore(button, amount) {
+        const scoreDisplay = button.parentElement.parentElement.querySelector('.score-display');
+        let currentScore = parseInt(scoreDisplay.innerText);
+        currentScore += amount;
+        scoreDisplay.innerText = currentScore;
     }
 
-    function resetBoard() {
-        if(confirm("Are you sure you want to clear the scores?")) {
-            document.getElementById('score1').innerText = "0";
-            document.getElementById('score2').innerText = "0";
+    function addNewTeam() {
+        const grid = document.getElementById('teams-grid');
+        const teamCount = grid.children.length + 1;
+        const newTeam = document.createElement('div');
+        newTeam.className = 'team-box';
+        newTeam.innerHTML = `
+            <button class="remove-team" onclick="this.parentElement.remove()">×</button>
+            <input type="text" class="team-name" placeholder="Team Name" value="Team ${teamCount}">
+            <div class="score-display">0</div>
+            <div class="controls">
+                <button class="btn-score btn-minus" onclick="changeScore(this, -1)">−</button>
+                <button class="btn-score btn-plus" onclick="changeScore(this, 1)">+</button>
+            </div>
+        `;
+        grid.appendChild(newTeam);
+    }
+
+    function resetAll() {
+        if(confirm("Are you sure you want to reset all scores to zero?")) {
+            const scores = document.querySelectorAll('.score-display');
+            scores.forEach(s => s.innerText = "0");
         }
     }
 </script>
