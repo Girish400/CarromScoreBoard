@@ -90,10 +90,8 @@ export default function App() {
   // ─── Reset all ────────────────────────────────────────────────────────────
 
   const resetAll = () => {
-    openModal('Reset all teams and scores?', () => {
-      setTeams(DEFAULT_TEAMS);
-      setCounter(DEFAULT_TEAMS.length);
-      setFocusedId(null);
+    openModal('Reset all scores to zero?', () => {
+      setTeams((prev) => prev.map((t) => ({ ...t, score: 0 })));
       sounds.reset();
       closeModal();
     });
