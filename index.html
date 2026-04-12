@@ -202,39 +202,77 @@
 
         <div id="teams-grid">
             <div class="team-box">
-                <button class="remove-team" onclick="this.parentElement.remove()">×</button>
+                <button class="remove-team">×</button>
                 <input type="text" class="team-name" placeholder="Team Name" value="Team 1">
                 <div class="controls-wrapper">
-                    <button class="btn-score btn-minus" onclick="changeScore(this, -1)">−</button>
+                    <button class="btn-score btn-minus">−</button>
                     <div class="score-display">0</div>
-                    <button class="btn-score btn-plus" onclick="changeScore(this, 1)">+</button>
+                    <button class="btn-score btn-plus">+</button>
                 </div>
             </div>
 
             <div class="team-box">
-                <button class="remove-team" onclick="this.parentElement.remove()">×</button>
+                <button class="remove-team">×</button>
                 <input type="text" class="team-name" placeholder="Team Name" value="Team 2">
                 <div class="controls-wrapper">
-                    <button class="btn-score btn-minus" onclick="changeScore(this, -1)">−</button>
+                    <button class="btn-score btn-minus">−</button>
                     <div class="score-display">0</div>
-                    <button class="btn-score btn-plus" onclick="changeScore(this, 1)">+</button>
+                    <button class="btn-score btn-plus">+</button>
                 </div>
             </div>
         </div>
 
         <div class="action-bar">
-            <button class="btn-action add-btn" onclick="addNewTeam()">+ Add Team</button>
-            <button class="btn-action reset-btn" onclick="resetAll()">Reset All</button>
+            <button class="btn-action add-btn" id="add-btn">+ Add Team</button>
+            <button class="btn-action reset-btn" id="reset-btn">Reset All</button>
         </div>
     </div>
 
     <script>
-        function changeScore(button, amount) {
-            const scoreDisplay = button.parentElement.querySelector('.score-display');
-            let currentScore = parseInt(scoreDisplay.innerText, 10);
-            currentScore += amount;
-            scoreDisplay.innerText = currentScore;
+        // Monotonic counter — never resets when teams are deleted
+        let teamCounter = 2;
+
+        function createTeamBox(name) {
+            const box = document.createElement('div');
+            box.className = 'team-box';
+            box.innerHTML = `
+                <button class="remove-team">×</button>
+                <input type="text" class="team-name" placeholder="Team Name" value="${name}">
+                <div class="controls-wrapper">
+                    <button class="btn-score btn-minus">−</button>
+                    <div class="score-display">0</div>
+                    <button class="btn-score btn-plus">+</button>
+                </div>
+            `;
+            return box;
         }
+
+        // Single delegated listener on the grid
+        document.getElementById('teams-grid').addEventListener('click', function (e) {
+            const box = e.target.closest('.team-box');
+            if (!box) return;
+
+            if (e.target.classList.contains('remove-team')) {
+                box.remove();
+            } else if (e.target.classList.contains('btn-plus')) {
+                const display = box.querySelector('.score-display');
+                display.textContent = parseInt(display.textContent, 10) + 1;
+            } else if (e.target.classList.contains('btn-minus')) {
+                const display = box.querySelector('.score-display');
+                display.textContent = parseInt(display.textContent, 10) - 1;
+            }
+        });
+
+        document.getElementById('add-btn').addEventListener('click', function () {
+            teamCounter++;
+            document.getElementById('teams-grid').appendChild(createTeamBox(`Team ${teamCounter}`));
+        });
+
+        document.getElementById('reset-btn').addEventListener('click', function () {
+            if (confirm('Reset all scores?')) {
+                document.querySelectorAll('.score-display').forEach(s => s.textContent = '0');
+            }
+        });
 
         function updateDateTime() {
             const now = new Date();
@@ -245,30 +283,6 @@
         }
         updateDateTime();
         setInterval(updateDateTime, 1000);
-
-        function addNewTeam() {
-            const grid = document.getElementById('teams-grid');
-            const teamCount = grid.children.length + 1;
-            const newTeam = document.createElement('div');
-            newTeam.className = 'team-box';
-            newTeam.innerHTML = `
-            <button class="remove-team" onclick="this.parentElement.remove()">×</button>
-            <input type="text" class="team-name" placeholder="Team Name" value="Team ${teamCount}">
-            <div class="controls-wrapper">
-                <button class="btn-score btn-minus" onclick="changeScore(this, -1)">−</button>
-                <div class="score-display">0</div>
-                <button class="btn-score btn-plus" onclick="changeScore(this, 1)">+</button>
-            </div>
-        `;
-            grid.appendChild(newTeam);
-        }
-
-        function resetAll() {
-            if (confirm("Reset all scores?")) {
-                const scores = document.querySelectorAll('.score-display');
-                scores.forEach(s => s.innerText = "0");
-            }
-        }
     </script>
 
 </body>
