@@ -2,7 +2,9 @@ import { useRef, useCallback } from 'react';
 import { safeInt } from '../utils/safeScore';
 import { sounds } from '../utils/sound';
 
-export default function TeamCard({ team, onScoreChange, onRemove, onNameChange, focused, onFocus, isLast }) {
+const MEDALS = ['🥇', '🥈', '🥉'];
+
+export default function TeamCard({ team, onScoreChange, onRemove, onNameChange, focused, onFocus, isLast, rankInfo }) {
   const scoreRef = useRef(null);
 
   const bump = useCallback((direction) => {
@@ -91,14 +93,21 @@ export default function TeamCard({ team, onScoreChange, onRemove, onNameChange, 
           −
         </button>
 
-        <div
-          ref={scoreRef}
-          role="status"
-          aria-live="polite"
-          aria-label={`${team.name} score: ${team.score}`}
-          className="flex-1 text-center text-8xl font-black text-slate-800 select-none tabular-nums"
-        >
-          {team.score}
+        <div className="flex-1 flex flex-col items-center">
+          <div
+            ref={scoreRef}
+            role="status"
+            aria-live="polite"
+            aria-label={`${team.name} score: ${team.score}`}
+            className="text-8xl font-black text-slate-800 select-none tabular-nums"
+          >
+            {team.score}
+          </div>
+          {rankInfo && team.score !== 0 && (
+            <span className="mt-1 text-sm font-bold text-slate-500 select-none">
+              {MEDALS[rankInfo.rank] ?? '🏅'} {rankInfo.ordinal} Place
+            </span>
+          )}
         </div>
 
         <button
