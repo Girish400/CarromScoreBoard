@@ -176,6 +176,18 @@
             background: var(--danger);
             color: white;
         }
+
+        .datetime-bar {
+            font-size: 1rem;
+            color: #7f8c8d;
+            margin-bottom: 1.5rem;
+            letter-spacing: 0.5px;
+        }
+
+        .datetime-bar span {
+            font-weight: 600;
+            color: var(--primary);
+        }
     </style>
 </head>
 
@@ -183,6 +195,10 @@
 
     <div class="container">
         <h1>Score Board</h1>
+
+        <div class="datetime-bar">
+            <span id="live-date"></span> &nbsp;|&nbsp; <span id="live-time"></span>
+        </div>
 
         <div id="teams-grid">
             <div class="team-box">
@@ -215,10 +231,20 @@
     <script>
         function changeScore(button, amount) {
             const scoreDisplay = button.parentElement.querySelector('.score-display');
-            let currentScore = parseInt(scoreDisplay.innerText);
+            let currentScore = parseInt(scoreDisplay.innerText, 10);
             currentScore += amount;
             scoreDisplay.innerText = currentScore;
         }
+
+        function updateDateTime() {
+            const now = new Date();
+            document.getElementById('live-date').textContent = now.toLocaleDateString(undefined, {
+                weekday: 'long', year: 'numeric', month: 'long', day: 'numeric'
+            });
+            document.getElementById('live-time').textContent = now.toLocaleTimeString();
+        }
+        updateDateTime();
+        setInterval(updateDateTime, 1000);
 
         function addNewTeam() {
             const grid = document.getElementById('teams-grid');
