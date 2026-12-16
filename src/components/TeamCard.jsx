@@ -1,5 +1,4 @@
 import { useRef, useCallback } from 'react';
-import { safeInt } from '../utils/safeScore';
 import { sounds } from '../utils/sound';
 
 const MEDALS = ['🥇', '🥈', '🥉'];

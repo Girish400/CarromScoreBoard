@@ -1,0 +1,42 @@
+export function newCard() {
+  const now = new Date()
+  const local = new Date(now - now.getTimezoneOffset() * 60000).toISOString()
+  return {
+    id: crypto.randomUUID(),
+    date: local.slice(0, 10),
+    time: local.slice(11, 16),
+    event: '',
+    round: '1',
+    count: 2,
+    names: ['', '', '', ''],
+    boards: [],
+  }
+}
+
+export function record(card, { breaker, queen, side, men }) {
+  const totals = card.boards.at(-1)?.totals ?? [0, 0]
+  if (Math.max(...totals) >= 29) throw Error('Game already finished')
+  if (
+    !Number.isInteger(breaker) ||
+    breaker < 0 ||
+    breaker >= card.count ||
+    ![0, 1].includes(queen) ||
+    ![0, 1].includes(side) ||
+    !Number.isInteger(men) ||
+    men < 1 ||
+    men > 9
+  )
+    throw Error('Invalid board')
+  const bonus = totals[queen] >= 24 ? 0 : 5
+  const board = {
+    breaker,
+    queen,
+    bonus,
+    side,
+    men,
+    totals: totals.map(
+      (n, i) => n + (queen === i ? bonus : 0) + (side === i ? men : 0),
+    ),
+  }
+  return { ...card, boards: [...card.boards, board] }
+}
