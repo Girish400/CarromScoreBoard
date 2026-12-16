@@ -12,11 +12,12 @@ import {
   Users,
   Swords,
   Save,
+  RotateCw,
   Volume2,
   VolumeX,
 } from 'lucide-react'
 import { sounds } from './utils/sound'
-import { newCard, record } from './score'
+import { newCard, nextBreaker, record } from './score'
 import { backup } from './backup'
 
 const key = 'carrom.cards.v1'
@@ -50,7 +51,10 @@ function Dialog({ title, close, children }) {
 }
 
 function Entry({ card, save, audible }) {
-  const [entry, set] = useState({})
+  const [entry, set] = useState(() => {
+    const breaker = nextBreaker(card)
+    return breaker === null ? {} : { breaker }
+  })
   const choose = (field, n) => {
     if (audible) sounds.tap()
     set({ ...entry, [field]: n })
@@ -138,7 +142,7 @@ export default function Scorecard() {
   const close = () => open('')
   const change = (patch) => setCards([{ ...card, ...patch }, ...history])
   const mode = count === 2 ? 'Player' : 'Team'
-  const rowRef = useRef(null)
+  const upcoming = nextBreaker(card)
   const nameFields = useRef([])
   const order = sides.flatMap((i) => members(card, i))
   function advanceName(e, j) {
@@ -171,9 +175,6 @@ export default function Scorecard() {
       clearTimeout(timer)
     }
   }, [cards])
-  useEffect(() => {
-    if (length > 7) rowRef.current?.scrollIntoView({ block: 'nearest' })
-  }, [length])
   function field(name, type = 'text') {
     return (
       <label>
@@ -243,6 +244,12 @@ export default function Scorecard() {
           {field('date', 'date')}
           {field('time', 'time')}
         </section>
+        {count === 4 && !length && (
+          <p className="seatGuide">
+            <RotateCw />
+            Number seats clockwise from 1 to 4. Partners sit opposite.
+          </p>
+        )}
         <div className="versus">
           {sides.map((i) => (
             <section key={i} className={'team t' + i}>
@@ -253,15 +260,18 @@ export default function Scorecard() {
                 </small>
                 {members(card, i).map((j) => (
                   <label key={j}>
+                    {count === 4 && (
+                      <b className="seat" aria-hidden="true">
+                        {j + 1}
+                      </b>
+                    )}
                     <input
                       maxLength={24}
                       aria-label={'Player ' + (j + 1)}
                       ref={(el) => {
                         nameFields.current[j] = el
                       }}
-                      placeholder={
-                        count === 2 ? 'Enter name' : 'Player ' + (j + 1)
-                      }
+                      placeholder="Enter name"
                       autoCapitalize="words"
                       enterKeyHint={j === order.at(-1) ? 'done' : 'next'}
                       onFocus={(e) => e.target.select()}
@@ -343,6 +353,13 @@ export default function Scorecard() {
               {winner >= 0 ? 'New game' : 'Add board'}
             </button>
           </header>
+          {upcoming !== null && (
+            <div role="status" className="upcoming">
+              <RotateCw key={length} />
+              <b>{player(card, upcoming)} breaks next</b>
+              <span>Board {length + 1}</span>
+            </div>
+          )}
           <table>
             <thead>
               <tr>
@@ -372,11 +389,7 @@ export default function Scorecard() {
                 (_, n) => {
                   const b = boards[n]
                   return (
-                    <tr
-                      key={n}
-                      ref={n === length - 1 ? rowRef : null}
-                      className={b ? 'filled' : ''}
-                    >
+                    <tr key={n} className={b ? 'filled' : ''}>
                       <td>{n + 1}</td>
                       <td>{b && player(card, b.breaker)}</td>
                       {sides.map((i) => [
@@ -499,8 +512,10 @@ export default function Scorecard() {
           {modal === 'Scoring rules' && (
             <>
               <p>
-                Enter names and choose the player who broke each board. In
-                doubles, opposite seats 1 and 3 play against 2 and 4.
+                Choose the first breaker. Singles alternate. In doubles, the
+                break moves clockwise through seats 1, 2, 3 and 4. Partners sit
+                opposite. If you change the selected breaker, the next turn
+                follows that player.
               </p>
               <p>
                 Cover the Queen before clearing the final coin. The red marker

@@ -1,3 +1,9 @@
+export function nextBreaker({ boards, count }) {
+  const last = boards.at(-1)
+  if (!last || last.totals.some((n) => n >= 29)) return null
+  return (last.breaker + 1) % count
+}
+
 export function newCard() {
   const now = new Date()
   const local = new Date(now - now.getTimezoneOffset() * 60000).toISOString()

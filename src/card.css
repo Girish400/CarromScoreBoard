@@ -665,6 +665,41 @@ dialog header button {
     padding: 7px;
   }
 }
+.seatGuide,
+.upcoming {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  color: var(--green);
+  font-size: 14px;
+}
+.seat {
+  background: var(--ink);
+  color: white;
+  flex: 0 0 20px;
+  line-height: 20px;
+  text-align: center;
+  border-radius: 50%;
+  font-size: 12px;
+}
+.upcoming {
+  background: #e5f3e9;
+  padding: 12px 16px;
+  overflow-wrap: anywhere;
+}
+.upcoming span {
+  margin-left: auto;
+  white-space: nowrap;
+  font-size: 13px;
+}
+.upcoming svg {
+  animation: clockwise 0.55s ease-out;
+}
+@keyframes clockwise {
+  from {
+    transform: rotate(-180deg);
+  }
+}
 @media (prefers-reduced-motion: reduce) {
   * {
     animation: none !important;

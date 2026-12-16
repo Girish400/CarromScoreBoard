@@ -107,6 +107,10 @@ for (const count of [2, 4]) {
       path: 'test-results/card' + count + '.png',
       fullPage: true,
     })
+    let turn = count - 1
+    const selected = page
+      .getByRole('group', { name: 'Break by' })
+      .getByRole('button', { pressed: true })
     for (const [men, bonus, total] of [
       [9, 5, 14],
       [5, 5, 24],
@@ -115,17 +119,31 @@ for (const count of [2, 4]) {
     ]) {
       await click('Add board')
       await expect(page.getByText('Save board')).toBeDisabled()
-      await select('Break by', names.at(-1))
+      if (total === 14) {
+        await expect(selected).toHaveCount(0)
+        await select('Break by', names.at(-1))
+      }
+      await expect(selected).toHaveText(names[turn])
       await click(team + ' (+' + bonus + ')')
       await select('Board winner', team)
       await click(String(men))
       await fits()
       await click('Save board')
+      await expect(
+        page.locator('tr.filled').last().locator('td').nth(1),
+      ).toHaveText(names[turn])
+      turn = (turn + 1) % count
+      if (total < 29)
+        await expect(page.locator('.upcoming b')).toHaveText(
+          names[turn] + ' breaks next',
+        )
+      else await expect(page.locator('.upcoming')).toHaveCount(0)
       await expect(page.locator('.coin.bounce')).toHaveCount(1)
       await expect(page.locator('.gain')).toHaveText('+' + (men + bonus))
       await expect(
         page.locator('tr.filled').last().locator('td').nth(4),
       ).toHaveText(String(total))
+      if (total === 14) await page.reload()
     }
     await expect(page.getByText(team + ' wins with 30 points!')).toBeVisible()
     await expect(page.getByText('Saved to Firebase')).toBeVisible({
@@ -141,7 +159,11 @@ for (const count of [2, 4]) {
     await expect(page.getByLabel('Enable sounds')).toBeVisible()
     await click('Undo')
     await click('Undo board')
+    await expect(page.locator('.upcoming b')).toHaveText(
+      names[2 % count] + ' breaks next',
+    )
     await click('Add board')
+    await expect(selected).toHaveText(names[2 % count])
     await select('Break by', 'Ana')
     await click(other + ' (+5)')
     await select('Board winner', team)
