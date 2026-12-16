@@ -39,7 +39,11 @@ test('sign-in failure keeps boards on device', async ({ page }) => {
     localStorage.setItem('carrom.cards.v1', JSON.stringify([value]))
   }, card)
   await page.reload()
-  await expect(page.getByText(/Firebase sign-in unavailable/)).toBeVisible()
+  await page.getByText('Sign in to sync').click()
+  await page.getByLabel('Email', { exact: true }).fill('test@example.com')
+  await page.getByLabel('Password', { exact: true }).fill('invalid-password')
+  await page.getByText('Sign in & restore').click()
+  await expect(page.getByRole('alert')).toBeVisible()
   await page.reload()
   await expect(page.locator('tr.filled td').last()).toHaveText('11')
 })
@@ -47,32 +51,7 @@ test('sign-in failure keeps boards on device', async ({ page }) => {
 for (const count of [2, 4]) {
   test(count + ' players through victory and undo', async ({ page }) => {
     await page.setViewportSize({ width: count === 2 ? 1280 : 360, height: 950 })
-    const writes = []
-    await page.route('https://**/*', (route) => {
-      const url = new URL(route.request().url())
-      if (url.hostname === 'identitytoolkit.googleapis.com') {
-        return route.fulfill({
-          json: url.pathname.endsWith(':lookup')
-            ? { users: [{ localId: 'test-user' }] }
-            : {
-                localId: 'test-user',
-                idToken: 'test-token',
-                refreshToken: 'test-refresh',
-                expiresIn: '3600',
-              },
-        })
-      }
-      if (
-        url.hostname === 'firestore.googleapis.com' &&
-        url.pathname.endsWith(':commit')
-      ) {
-        writes.push(route.request().postDataJSON().writes[0])
-        return route.fulfill({
-          json: { writeResults: [{}], commitTime: new Date().toISOString() },
-        })
-      }
-      return route.abort()
-    })
+    await page.route('https://**/*', (route) => route.abort())
     await page.goto('./')
     const click = (name) =>
       page.getByRole('button', { name, exact: true }).click()
@@ -172,13 +151,6 @@ for (const count of [2, 4]) {
       if (total === 14) await page.reload()
     }
     await expect(page.getByText(team + ' wins with 30 points!')).toBeVisible()
-    await expect(page.getByText('Saved to Firebase')).toBeVisible({
-      timeout: 10000,
-    })
-    expect(writes.at(-1).update.name).toContain(
-      'demo-carrom/databases/(default)/documents/carromUsers/test-user/cards/',
-    )
-    expect(writes.at(-1).update.fields.boards.arrayValue.values).toHaveLength(4)
     await expect(page.getByText('Add board')).toHaveCount(0)
     await click('Mute sounds')
     await page.reload()
@@ -210,13 +182,6 @@ for (const count of [2, 4]) {
       await Promise.resolve()
       document.querySelector('dialog .primary').click()
     })
-    await expect
-      .poll(
-        () =>
-          writes.at(-1).update.fields.boards.arrayValue.values.at(-1).mapValue
-            .fields.totals.arrayValue.values[0].integerValue,
-      )
-      .toBe('29')
     await click('History')
     await page.locator('.saved').click()
     await expect(page.getByText(team + ' wins with 29 points!')).toBeVisible()

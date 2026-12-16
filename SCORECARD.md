@@ -40,29 +40,30 @@ Browser tests include a 17-board 29–28 result, reloads, history, rematches,
 undo, locked turns, colors, duplicate names and storage failures. Firebase
 responses are simulated. These checks do not certify live cloud persistence.
 
-## Firestore backup
+## Firebase accounts and recovery
 
-The current card and history are saved in this browser. The optional backup
-uses the default Firestore database in scoreboard-1677c. It is a one-way backup.
-It does not transfer history between browsers or import legacy scoreboard totals.
+Choose **Sign in to sync**. On your first device, create an account or sign in
+with email and password. Select **Include this browser’s local games in my
+account** to copy existing local games into the account. The original device
+copies remain available when signed out. Only import personal games on a
+shared device.
 
-The supplied public web settings are in src/firebaseConfig.js. To override
-them, set VITE_FIREBASE_CONFIG in .env.local and rebuild.
+Wait for **Saved to Firebase**. Tap it and choose **Verify all scorecards**
+to read the private documents back from Firestore and compare the active card,
+history order, player details, board entries and totals. Check the counts
+before clearing site data. A pending or failed save is not a confirmed backup.
+On another phone or a cleared browser, use **Sign in & restore** with the
+same email and password. Reset password is available on the sign-in screen.
 
-```dotenv
-VITE_FIREBASE_CONFIG='{"projectId":"scoreboard-1677c","authDomain":"scoreboard-1677c.firebaseapp.com","apiKey":"YOUR_WEB_API_KEY","appId":"YOUR_WEB_APP_ID"}'
-```
+Signed-in changes use the default Firestore database in scoreboard-1677c.
+The parent document carromUsers/{uid} holds the active-first order and
+revision. Each game lives at carromUsers/{uid}/cards/{cardId}. The published
+rules in firestore.rules restrict these paths to the matching password user.
+Storage for unsent edits is separated by account. Refresh before switching
+between devices. If concurrent edits conflict, refreshing preserves distinct
+versions as separate scorecards. The app does not offer real-time multiplayer.
 
-Use Firebase Authentication with anonymous sign-in enabled. The app writes
-each started scorecard to carromUsers/{uid}/cards/{cardId}. Review the project's
-existing rules before merging this example inside the database documents block.
-Keep unrelated rules intact.
-
-```
-match /carromUsers/{uid}/cards/{cardId} {
-  allow read, create, update: if request.auth != null && request.auth.uid == uid;
-}
-```
-
-The footer reports a cloud save only after Firestore acknowledges the write.
-If a backup fails, the local copy remains available and the next edit retries it.
+The public web configuration is in src/firebaseConfig.js. To use another
+project set VITE_FIREBASE_CONFIG as JSON in .env.local and rebuild. Enable
+Email/Password authentication and review firestore.rules alongside any
+existing database policies before deploying.

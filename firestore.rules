@@ -1,0 +1,30 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /carromUsers/{uid} {
+      function owner() {
+        return request.auth != null && request.auth.uid == uid
+          && request.auth.token.firebase.sign_in_provider == 'password';
+      }
+
+      allow get: if owner();
+      allow create, update: if owner()
+        && request.resource.data.keys().hasOnly(['revision', 'order'])
+        && request.resource.data.revision is string
+        && request.resource.data.order is list;
+
+      match /cards/{cardId} {
+        allow read: if owner();
+        allow create, update: if owner()
+          && request.resource.data.id == cardId
+          && request.resource.data.count in [2, 4]
+          && request.resource.data.names is list
+          && request.resource.data.names.size() == 4
+          && request.resource.data.boards is list;
+      }
+    }
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

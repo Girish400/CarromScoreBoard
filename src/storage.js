@@ -5,7 +5,7 @@ const mirror = key + '.recovery'
 
 // Only board inputs are authoritative. Old releases allowed manual breaker
 // changes, so replay historical scores without changing their recorded seats.
-function replay(saved) {
+export function replay(saved) {
   if (
     !saved ||
     ![2, 4].includes(saved.count) ||

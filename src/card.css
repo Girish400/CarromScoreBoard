@@ -900,3 +900,45 @@ dialog .full {
     transition: none !important;
   }
 }
+.accountBar {
+  margin: 14px 0 0 auto;
+  color: var(--green);
+  background: #152f39;
+  border: 1px solid #2c525f;
+  padding: 10px 14px;
+}
+.account {
+  overflow-wrap: anywhere;
+}
+.account label {
+  display: block;
+  margin-top: 14px;
+  font-weight: 600;
+}
+.account input:not([type='checkbox']) {
+  display: block;
+  margin-top: 6px;
+  width: 100%;
+  border: 1px solid #50718e;
+  background: #0a1425;
+  border-radius: 9px;
+  font-size: 16px;
+  padding: 12px;
+}
+.account .include {
+  display: flex;
+  gap: 9px;
+  align-items: center;
+}
+.account input[type='checkbox'] {
+  width: 20px;
+  height: 20px;
+  flex: none;
+  accent-color: var(--green);
+}
+.account .full {
+  margin-top: 12px;
+}
+.account [role='alert'] {
+  color: #ffd690;
+}

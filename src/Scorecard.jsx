@@ -18,7 +18,8 @@ import {
 } from 'lucide-react'
 import { sounds } from './utils/sound'
 import { newCard, nextBreaker, pieceColor, record } from './score'
-import { backup } from './backup'
+import { AccountPanel, AccountBar } from './Account'
+import { message } from './cloudMessage'
 
 import { loadCards, persist, soundPreference } from './storage'
 const sides = [0, 1]
@@ -175,9 +176,61 @@ function Entry({ card, save, audible }) {
 }
 
 export default function Scorecard() {
-  const [initial] = useState(loadCards)
+  const [account, enter] = useState(null)
+  const [loading, setLoading] = useState(() => {
+    try {
+      return !!localStorage.getItem('carrom.account.v1')
+    } catch {
+      return false
+    }
+  })
+  const [problem, setProblem] = useState('')
+  useEffect(() => {
+    if (!loading) return
+    let active = true
+    async function resume() {
+      try {
+        const api = await import('./cloud')
+        const user = await api.authenticate('resume')
+        if (user.uid !== localStorage.getItem('carrom.account.v1'))
+          throw Error('Sign in again to continue.')
+        const connected = await api.openAccount(user)
+        if (active) enter(connected)
+      } catch (error) {
+        if (active) setProblem(message(error))
+      } finally {
+        if (active) setLoading(false)
+      }
+    }
+    resume()
+    return () => {
+      active = false
+    }
+  }, [loading])
+  useEffect(() => account?.watch(() => enter(null)), [account])
+  if (loading)
+    return (
+      <p className="wrap win" role="status">
+        Restoring scores from Firebase…
+      </p>
+    )
+  return (
+    <Game
+      key={account?.uid || 'guest'}
+      account={account}
+      enter={(value) => {
+        setProblem('')
+        enter(value)
+      }}
+      problem={problem}
+    />
+  )
+}
+
+function Game({ account, enter, problem }) {
+  const [initial] = useState(() => account || loadCards())
   const session = useRef({ ...initial })
-  const pendingCard = useRef(null)
+
   const [cards, setCards] = useState(initial.cards)
   const [warning, setWarning] = useState('')
   const [modal, open] = useState('')
@@ -204,33 +257,47 @@ export default function Scorecard() {
     else nameFields.current[next]?.focus()
   }
   useEffect(() => {
-    const error = persist(session.current, cards)
     let active = true
-    const current = cards[0]
-    queueMicrotask(() => {
-      if (active) {
-        setWarning(error)
-        setStatus(error ? 'Check storage warning' : 'Saved on device')
-      }
-    })
-    // Flush the previous game if History or New game interrupted its debounce.
-    const pending = pendingCard.current
-    if (!error && pending && pending.id !== current.id)
-      backup(pending, () => {})
-    pendingCard.current =
-      !error && (current.boards.length || current.started) ? current : null
-    const sync = () => {
-      pendingCard.current = null
-      backup(current, (s) => {
-        if (active) setStatus(s)
+    let timer
+    const notify = (text, warning = '') =>
+      queueMicrotask(() => {
+        if (active) {
+          setStatus(text)
+          setWarning(warning)
+        }
       })
+    if (account) {
+      try {
+        const raw = account.stage(cards)
+        notify('Saving to Firebase…')
+        const sync = async () => {
+          try {
+            await account.save(cards, raw)
+            notify('Saved to Firebase')
+          } catch (error) {
+            notify(
+              'Sync pending',
+              message(error) +
+                ' Changes are queued on this device. Refresh to retry before clearing browser data.',
+            )
+          }
+        }
+        timer = setTimeout(sync, 250)
+      } catch (error) {
+        notify(
+          'Not saved',
+          message(error) + ' Your latest edits are not backed up.',
+        )
+      }
+    } else {
+      const error = persist(session.current, cards)
+      notify(error ? 'Check storage warning' : 'Saved on device', error)
     }
-    const timer = pendingCard.current ? setTimeout(sync, 350) : null
     return () => {
       active = false
       clearTimeout(timer)
     }
-  }, [cards])
+  }, [cards, account])
   function field(name, type = 'text') {
     return (
       <label>
@@ -281,6 +348,16 @@ export default function Scorecard() {
         </div>
       </nav>
       <main className="wrap">
+        <AccountBar
+          account={account}
+          status={status}
+          open={() => open('Firebase account')}
+        />
+        {problem && (
+          <p className="win" role="alert">
+            {problem} Showing local games only.
+          </p>
+        )}
         {(warning || initial.notice) && (
           <p role="alert" className="win">
             {warning || initial.notice}
@@ -505,13 +582,22 @@ export default function Scorecard() {
             </button>
             <span>
               <Save />
-              {status}
+              {account ? 'Account games' : status}
             </span>
           </footer>
         </section>
       </main>
       {modal && (
         <Dialog title={modal} close={close}>
+          {modal === 'Firebase account' && (
+            <AccountPanel
+              account={account}
+              cards={cards}
+              status={status}
+              enter={enter}
+              leave={() => enter(null)}
+            />
+          )}
           {modal.startsWith('Record') && (
             <Entry
               card={card}
