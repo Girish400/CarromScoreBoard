@@ -1,4 +1,12 @@
 import { test, expect } from '@playwright/test'
+test.beforeEach(async ({ page }) => {
+  await page.addLocatorHandler(
+    page.getByRole('dialog', { name: 'Welcome to Carrom' }),
+    async () => {
+      await page.getByText('Continue as guest').click()
+    },
+  )
+})
 import { newCard, record } from '../src/score.js'
 
 test('Queen cutoff, independent sides and invalid boards', () => {
@@ -40,6 +48,7 @@ test('sign-in failure keeps boards on device', async ({ page }) => {
   }, card)
   await page.reload()
   await page.getByText('Sign in to sync').click()
+  await page.getByText('Email sign-in').click()
   await page.getByLabel('Email', { exact: true }).fill('test@example.com')
   await page.getByLabel('Password', { exact: true }).fill('invalid-password')
   await page.getByText('Sign in & restore').click()

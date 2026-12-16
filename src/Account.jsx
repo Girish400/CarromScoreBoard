@@ -2,7 +2,11 @@ import { useState } from 'react'
 import { Cloud, CloudCheck } from 'lucide-react'
 import { message } from './cloudMessage'
 
-export function AccountPanel({ account, cards, status, enter, leave }) {
+export function AccountPanel({ account, cards, status, enter, leave, guest }) {
+  const [mobile, setMobile] = useState(!account)
+  const [name, setName] = useState('')
+  const [phone, setPhone] = useState('')
+
   const [create, setCreate] = useState(false)
   const [include, setInclude] = useState(false)
   const [email, setEmail] = useState('')
@@ -23,7 +27,9 @@ export function AccountPanel({ account, cards, status, enter, leave }) {
         leave()
         return
       }
-      const user = await api.authenticate(mode, email.trim(), password)
+      const user = mobile
+        ? await api.startPlayer(name, phone)
+        : await api.authenticate(mode, email.trim(), password)
       if (mode === 'reset')
         setNote('Check your email for a password reset link.')
       else enter(await api.openAccount(user, include ? cards : []))
@@ -36,7 +42,7 @@ export function AccountPanel({ account, cards, status, enter, leave }) {
   if (account)
     return (
       <section className="account">
-        <p>{account.email}</p>
+        <p>{account.name || account.email}</p>
         <b>{status}</b>
         <button
           className="primary full"
@@ -47,8 +53,9 @@ export function AccountPanel({ account, cards, status, enter, leave }) {
         </button>
         {note && <p role="status">{note}</p>}
         <p>
-          Use this account on another phone to restore your games. Refresh to
-          load changes from another device.
+          {account.name
+            ? 'Use this browser and the same number to return to your games.'
+            : 'Use your email account to restore your games on another device.'}
         </p>
         <button
           className="full"
@@ -62,7 +69,7 @@ export function AccountPanel({ account, cards, status, enter, leave }) {
           disabled={busy}
           onClick={() => submit('logout')}
         >
-          Sign out
+          {account.name ? 'Switch player' : 'Sign out'}
         </button>
       </section>
     )
@@ -74,39 +81,75 @@ export function AccountPanel({ account, cards, status, enter, leave }) {
         submit(create ? 'create' : 'login')
       }}
     >
-      <p>
-        Sign in to save and restore your current scorecard and game history
-        across devices.
-      </p>
-      <label>
-        Email
-        <input
-          type="email"
-          autoComplete="email"
-          value={email}
-          required
-          onChange={(e) => setEmail(e.target.value)}
-        />
-      </label>
-      <label>
-        Password
-        <input
-          type="password"
-          autoComplete={create ? 'new-password' : 'current-password'}
-          required
-          minLength={6}
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
-        />
-      </label>
-      <label className="include">
-        <input
-          type="checkbox"
-          checked={include}
-          onChange={(e) => setInclude(e.target.checked)}
-        />
-        Include this browser’s local games in my account
-      </label>
+      {mobile ? (
+        <>
+          <label>
+            Your name
+            <input
+              type="text"
+              autoComplete="name"
+              maxLength={24}
+              value={name}
+              required
+              onChange={(e) => setName(e.target.value)}
+            />
+          </label>
+          <label>
+            Mobile number
+            <input
+              type="tel"
+              autoComplete="tel"
+              value={phone}
+              required
+              onChange={(e) => setPhone(e.target.value)}
+            />
+          </label>
+          <p className="hint">
+            Use the same number on this browser to resume your games. Clearing
+            site data removes access.
+          </p>
+        </>
+      ) : (
+        <>
+          <p>
+            Sign in to save and restore your current scorecard and game history
+            across devices.
+          </p>
+          <label>
+            Email
+            <input
+              type="email"
+              autoComplete="email"
+              value={email}
+              required
+              onChange={(e) => setEmail(e.target.value)}
+            />
+          </label>
+          <label>
+            Password
+            <input
+              type="password"
+              autoComplete={create ? 'new-password' : 'current-password'}
+              required
+              minLength={6}
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+            />
+          </label>
+        </>
+      )}
+      {cards.some(
+        (c) => c.boards.length || c.names.some((n) => n.trim()) || c.event,
+      ) && (
+        <label className="include">
+          <input
+            type="checkbox"
+            checked={include}
+            onChange={(e) => setInclude(e.target.checked)}
+          />
+          Include this browser’s local games in my account
+        </label>
+      )}
       {!include && cards.some((c) => c.boards.length > 0) && (
         <p role="note">
           Your {cards.filter((c) => c.boards.length > 0).length} local games
@@ -117,21 +160,32 @@ export function AccountPanel({ account, cards, status, enter, leave }) {
         <p>Local originals will stay on this browser after sign-out.</p>
       )}
       {note && <p role="alert">{note}</p>}
-      <button disabled={busy} className="primary full">
-        {busy ? 'Connecting…' : create ? 'Create account' : 'Sign in & restore'}
-      </button>
       <button
-        disabled={busy}
-        type="button"
-        className="full"
-        onClick={() => {
-          setCreate(!create)
-          setNote('')
-        }}
+        disabled={busy || (mobile && (!name.trim() || !phone.trim()))}
+        className="primary full"
       >
-        {create ? 'I have an account' : 'Create an account'}
+        {busy
+          ? 'Connecting…'
+          : mobile
+            ? 'Continue'
+            : create
+              ? 'Create account'
+              : 'Sign in & restore'}
       </button>
-      {!create && (
+      {!mobile && (
+        <button
+          disabled={busy}
+          type="button"
+          className="full"
+          onClick={() => {
+            setCreate(!create)
+            setNote('')
+          }}
+        >
+          {create ? 'I have an account' : 'Create an account'}
+        </button>
+      )}
+      {!mobile && !create && (
         <button
           type="button"
           className="full"
@@ -141,6 +195,22 @@ export function AccountPanel({ account, cards, status, enter, leave }) {
           Reset password
         </button>
       )}
+      {
+        <button
+          className="full"
+          disabled={busy}
+          type="button"
+          onClick={() => {
+            setMobile(!mobile)
+            setNote('')
+          }}
+        >
+          {mobile ? 'Email sign-in' : 'Use mobile number'}
+        </button>
+      }
+      <button className="full" type="button" disabled={busy} onClick={guest}>
+        Continue as guest
+      </button>
     </form>
   )
 }
@@ -149,7 +219,11 @@ export function AccountBar({ account, status, open }) {
   return (
     <button className="accountBar" onClick={open}>
       {status === 'Saved to Firebase' ? <CloudCheck /> : <Cloud />}
-      {account ? status : 'Sign in to sync'}
+      {account
+        ? account.name
+          ? account.name + ' · ' + status
+          : status
+        : 'Sign in to sync'}
     </button>
   )
 }

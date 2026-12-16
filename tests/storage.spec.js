@@ -1,4 +1,12 @@
 import { test, expect } from '@playwright/test'
+test.beforeEach(async ({ page }) => {
+  await page.addLocatorHandler(
+    page.getByRole('dialog', { name: 'Welcome to Carrom' }),
+    async () => {
+      await page.getByText('Continue as guest').click()
+    },
+  )
+})
 import { newCard, record } from '../src/score.js'
 
 const key = 'carrom.cards.v1'
@@ -122,6 +130,7 @@ test('a stale tab cannot overwrite a saved game', async ({ page, context }) => {
   await expect(page.getByText('Saved on device')).toBeVisible()
   const second = await context.newPage()
   await second.goto('./')
+  await second.getByText('Continue as guest').click()
   await expect(second.getByText('Saved on device')).toBeVisible()
   await page.getByLabel('Player 1', { exact: true }).fill('First tab')
   await second.getByLabel('Player 2', { exact: true }).fill('Second tab')

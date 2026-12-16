@@ -233,7 +233,9 @@ function Game({ account, enter, problem }) {
 
   const [cards, setCards] = useState(initial.cards)
   const [warning, setWarning] = useState('')
-  const [modal, open] = useState('')
+  const [modal, open] = useState(() =>
+    !account && !initial.blocked ? 'Welcome to Carrom' : '',
+  )
   const [audible, setAudible] = useState(soundPreference)
   const [celebration, setCelebration] = useState(null)
   const [status, setStatus] = useState('')
@@ -242,7 +244,9 @@ function Game({ account, enter, problem }) {
   const score = totals(card)
   const winner = score.findIndex((n) => n >= 29)
   const length = boards.length
-  const close = () => open('')
+  const close = () => {
+    open('')
+  }
   const change = (patch) => setCards([{ ...card, ...patch }, ...history])
   const mode = count === 2 ? 'Player' : 'Team'
   const upcoming = nextBreaker(card)
@@ -589,8 +593,9 @@ function Game({ account, enter, problem }) {
       </main>
       {modal && (
         <Dialog title={modal} close={close}>
-          {modal === 'Firebase account' && (
+          {['Firebase account', 'Welcome to Carrom'].includes(modal) && (
             <AccountPanel
+              guest={close}
               account={account}
               cards={cards}
               status={status}

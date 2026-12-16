@@ -956,3 +956,17 @@ dialog .full {
 .account [role='alert'] {
   color: #ffd690;
 }
+.account .hint {
+  font-size: 13px;
+  color: #adbed6;
+}
+.accountBar {
+  overflow-wrap: anywhere;
+  max-width: 100%;
+}
+.account .full:not(.primary) {
+  margin-top: 8px;
+}
+.account [type='tel'] {
+  font-variant-numeric: tabular-nums;
+}

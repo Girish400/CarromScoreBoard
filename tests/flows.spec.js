@@ -1,4 +1,12 @@
 import { test, expect } from '@playwright/test'
+test.beforeEach(async ({ page }) => {
+  await page.addLocatorHandler(
+    page.getByRole('dialog', { name: 'Welcome to Carrom' }),
+    async () => {
+      await page.getByText('Continue as guest').click()
+    },
+  )
+})
 
 test.beforeEach(async ({ context, page }) => {
   await context.route('https://**/*', (r) => r.abort())

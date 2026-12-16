@@ -1,11 +1,14 @@
 import { initializeApp } from 'firebase/app'
 import {
   getAuth,
+  initializeAuth,
+  inMemoryPersistence,
   createUserWithEmailAndPassword,
   signInWithEmailAndPassword,
   signOut,
   sendPasswordResetEmail,
   onAuthStateChanged,
+  updateProfile,
 } from 'firebase/auth'
 import {
   getFirestore,
@@ -18,6 +21,7 @@ import {
 import { firebaseConfig } from './firebaseConfig'
 import { replay } from './storage'
 import { newCard } from './score'
+import { deviceIdentity, findPlayer, rememberPlayer } from './playerProfile'
 
 const config = import.meta.env.VITE_FIREBASE_CONFIG
 const app = initializeApp(
@@ -25,8 +29,30 @@ const app = initializeApp(
   'carrom',
 )
 const auth = getAuth(app)
-const db = getFirestore(app)
+
 const remembered = 'carrom.account.v1'
+// The phone selects a profile on this device. A random device key, never
+// the phone or name, authenticates that profile to Firebase.
+const playerApp = initializeApp(
+  config ? JSON.parse(config) : firebaseConfig,
+  'carrom-player',
+)
+const playerAuth = initializeAuth(playerApp, {
+  persistence: inMemoryPersistence,
+})
+export async function startPlayer(name, phone) {
+  const { index, key, exists } = await findPlayer(phone)
+  const { alias, credential } = await deviceIdentity(key)
+  const login = exists
+    ? signInWithEmailAndPassword
+    : createUserWithEmailAndPassword
+  const { user } = await login(playerAuth, alias, credential)
+  if (!exists) await rememberPlayer(index, name.trim(), key)
+  if (user.displayName !== name.trim())
+    await updateProfile(user, { displayName: name.trim() })
+  localStorage.removeItem(remembered)
+  return user
+}
 export async function authenticate(mode, email, password) {
   await auth.authStateReady()
   if (mode === 'reset') return sendPasswordResetEmail(auth, email)
@@ -38,7 +64,7 @@ export async function authenticate(mode, email, password) {
   return auth.currentUser
 }
 export async function logout() {
-  await signOut(auth)
+  await Promise.all([signOut(auth), signOut(playerAuth)])
   localStorage.removeItem(remembered)
 }
 
@@ -74,6 +100,9 @@ const conflict =
   'Scores changed on another device. Reload to merge both copies.'
 
 export async function openAccount(user, guest = []) {
+  const mobile = user.auth === playerAuth
+  const currentAuth = mobile ? playerAuth : auth
+  const db = getFirestore(mobile ? playerApp : app)
   const uid = user.uid
   const root = doc(db, 'carromUsers', uid)
   const list = collection(root, 'cards')
@@ -125,10 +154,15 @@ export async function openAccount(user, guest = []) {
   }
   if (pending) merge(pending.cards.map(replay), pending.revision === revision)
   merge(guest.filter(meaningful), false)
-  if (!cards.length) cards = [newCard()]
-  if (auth.currentUser?.uid !== uid)
+  const name = mobile ? user.displayName : ''
+  if (!cards.length) {
+    const card = newCard()
+    card.names[0] = name
+    cards = [card]
+  }
+  if (currentAuth.currentUser?.uid !== uid)
     throw Error('Account changed. Sign in again.')
-  localStorage.setItem(remembered, uid)
+  if (!mobile) localStorage.setItem(remembered, uid)
 
   let saved = remote
   let sequence = Promise.resolve()
@@ -142,7 +176,7 @@ export async function openAccount(user, guest = []) {
   }
   function save(next, raw) {
     const write = async () => {
-      if (auth.currentUser?.uid !== uid) throw Error('Sign in again.')
+      if (currentAuth.currentUser?.uid !== uid) throw Error('Sign in again.')
       const changed = next.filter(
         (c) =>
           !saved.has(c.id) || fingerprint(c) !== fingerprint(saved.get(c.id)),
@@ -199,6 +233,7 @@ export async function openAccount(user, guest = []) {
   }
   return {
     uid,
+    name,
     email: user.email,
     cards,
     notice,
@@ -206,7 +241,7 @@ export async function openAccount(user, guest = []) {
     save,
     verify,
     watch: (callback) =>
-      onAuthStateChanged(auth, (u) => {
+      onAuthStateChanged(currentAuth, (u) => {
         if (u?.uid !== uid) callback()
       }),
   }

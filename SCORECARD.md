@@ -42,8 +42,15 @@ responses are simulated. These checks do not certify live cloud persistence.
 
 ## Firebase accounts and recovery
 
-Choose **Sign in to sync**. On your first device, create an account or sign in
-with email and password. Select **Include this browser’s local games in my
+Enter your name and mobile number on the welcome screen. Use the same browser
+and number to return. No SMS or password is needed. The browser uses IndexedDB
+to remember profiles by a hash of the number. Anyone using that browser with
+the number can open the profile. Firebase stores the games under a private
+player account using a device-generated credential held on this browser.
+Clearing browser storage or using another device loses that association.
+Use **Email sign-in** for existing email accounts and cross-device access.
+
+Select **Include this browser’s local games in my
 account** to copy existing local games into the account. The original device
 copies remain available when signed out. Only import personal games on a
 shared device.
@@ -52,7 +59,7 @@ Wait for **Saved to Firebase**. Tap it and choose **Verify all scorecards**
 to read the private documents back from Firestore and compare the active card,
 history order, player details, board entries and totals. Check the counts
 before clearing site data. A pending or failed save is not a confirmed backup.
-On another phone or a cleared browser, use **Sign in & restore** with the
+For email accounts on another phone or a cleared browser, use **Sign in & restore** with the
 same email and password. Reset password is available on the sign-in screen.
 
 Signed-in changes use the default Firestore database in scoreboard-1677c.
