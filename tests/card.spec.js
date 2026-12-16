@@ -81,8 +81,13 @@ for (const count of [2, 4]) {
         .click()
     await click(count + ' players')
     const names = ['Ana', 'Dev', 'Lea', 'Raj'].slice(0, count)
-    for (const [i, name] of names.entries())
-      await page.getByLabel('Player ' + (i + 1), { exact: true }).fill(name)
+    await page.getByLabel('Player 1', { exact: true }).click()
+    for (const i of count === 2 ? [0, 1] : [0, 2, 1, 3]) {
+      const input = page.getByLabel('Player ' + (i + 1), { exact: true })
+      await expect(input).toBeFocused()
+      await input.fill(names[i])
+      await input.press('Enter')
+    }
     const team = count === 2 ? 'Ana' : 'Ana & Lea'
     const other = count === 2 ? 'Dev' : 'Dev & Raj'
     await expect(page.locator('input[type=date]')).toHaveValue(
@@ -116,6 +121,8 @@ for (const count of [2, 4]) {
       await click(String(men))
       await fits()
       await click('Save board')
+      await expect(page.locator('.coin.bounce')).toHaveCount(1)
+      await expect(page.locator('.gain')).toHaveText('+' + (men + bonus))
       await expect(
         page.locator('tr.filled').last().locator('td').nth(4),
       ).toHaveText(String(total))
@@ -129,7 +136,9 @@ for (const count of [2, 4]) {
     )
     expect(writes.at(-1).update.fields.boards.arrayValue.values).toHaveLength(4)
     await expect(page.getByText('Add board')).toHaveCount(0)
+    await click('Mute sounds')
     await page.reload()
+    await expect(page.getByLabel('Enable sounds')).toBeVisible()
     await click('Undo')
     await click('Undo board')
     await click('Add board')

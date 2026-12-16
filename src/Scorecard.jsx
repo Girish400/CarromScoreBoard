@@ -12,7 +12,10 @@ import {
   Users,
   Swords,
   Save,
+  Volume2,
+  VolumeX,
 } from 'lucide-react'
+import { sounds } from './utils/sound'
 import { newCard, record } from './score'
 import { backup } from './backup'
 
@@ -46,9 +49,12 @@ function Dialog({ title, close, children }) {
   )
 }
 
-function Entry({ card, save }) {
+function Entry({ card, save, audible }) {
   const [entry, set] = useState({})
-  const choose = (field, n) => set({ ...entry, [field]: n })
+  const choose = (field, n) => {
+    if (audible) sounds.tap()
+    set({ ...entry, [field]: n })
+  }
   function options(field, items) {
     return (
       <div
@@ -119,6 +125,10 @@ export default function Scorecard() {
     () => JSON.parse(localStorage.getItem(key)) || [newCard()],
   )
   const [modal, open] = useState('')
+  const [audible, setAudible] = useState(
+    () => localStorage.getItem('carrom.sound') !== 'off',
+  )
+  const [celebration, setCelebration] = useState(null)
   const [status, setStatus] = useState('')
   const [card, ...history] = cards
   const { boards, count } = card
@@ -129,6 +139,15 @@ export default function Scorecard() {
   const change = (patch) => setCards([{ ...card, ...patch }, ...history])
   const mode = count === 2 ? 'Player' : 'Team'
   const rowRef = useRef(null)
+  const nameFields = useRef([])
+  const order = sides.flatMap((i) => members(card, i))
+  function advanceName(e, j) {
+    if (e.key !== 'Enter' || e.nativeEvent.isComposing) return
+    e.preventDefault()
+    const next = order[order.indexOf(j) + 1]
+    if (next === undefined) e.currentTarget.blur()
+    else nameFields.current[next]?.focus()
+  }
   useEffect(() => {
     try {
       localStorage.setItem(key, JSON.stringify(cards))
@@ -181,6 +200,17 @@ export default function Scorecard() {
             </span>
             Carrom Scorecard
           </h1>
+          <button
+            aria-label={audible ? 'Mute sounds' : 'Enable sounds'}
+            title={audible ? 'Mute sounds' : 'Enable sounds'}
+            onClick={() => {
+              setAudible(!audible)
+              if (!audible) sounds.tap()
+              localStorage.setItem('carrom.sound', audible ? 'off' : 'on')
+            }}
+          >
+            {audible ? <Volume2 /> : <VolumeX />}
+          </button>
           <button aria-label="History" onClick={() => open('Game history')}>
             <History /> History
           </button>
@@ -226,7 +256,16 @@ export default function Scorecard() {
                     <input
                       maxLength={24}
                       aria-label={'Player ' + (j + 1)}
-                      placeholder={'Player ' + (j + 1)}
+                      ref={(el) => {
+                        nameFields.current[j] = el
+                      }}
+                      placeholder={
+                        count === 2 ? 'Enter name' : 'Player ' + (j + 1)
+                      }
+                      autoCapitalize="words"
+                      enterKeyHint={j === order.at(-1) ? 'done' : 'next'}
+                      onFocus={(e) => e.target.select()}
+                      onKeyDown={(e) => advanceName(e, j)}
                       value={card.names[j]}
                       onChange={(e) =>
                         change({
@@ -250,7 +289,27 @@ export default function Scorecard() {
               <div className="points">
                 <strong key={score[i]}>{score[i]}</strong> / 29
               </div>
-              <i className="coin" />
+              <i
+                key={score[i]}
+                className={
+                  'coin' +
+                  (celebration === boards.at(-1) &&
+                  score[i] > (boards.at(-2)?.totals[i] ?? 0)
+                    ? ' bounce'
+                    : '')
+                }
+              />
+              {celebration &&
+                celebration === boards.at(-1) &&
+                score[i] > (boards.at(-2)?.totals[i] ?? 0) && (
+                  <span
+                    aria-hidden="true"
+                    key={'gain' + length}
+                    className="gain"
+                  >
+                    +{score[i] - (boards.at(-2)?.totals[i] ?? 0)}
+                  </span>
+                )}
               <div className="track">
                 <div
                   style={{ width: Math.min(100, (score[i] * 100) / 29) + '%' }}
@@ -358,7 +417,10 @@ export default function Scorecard() {
           {modal.startsWith('Record') && (
             <Entry
               card={card}
+              audible={audible}
               save={(next) => {
+                if (audible) sounds.board(totals(next).some((n) => n >= 29))
+                setCelebration(next.boards.at(-1))
                 change({ ...next, started: true })
                 close()
               }}
@@ -370,6 +432,8 @@ export default function Scorecard() {
               <button
                 className="primary full"
                 onClick={() => {
+                  if (audible) sounds.minus()
+                  setCelebration(null)
                   change({ boards: boards.slice(0, -1) })
                   close()
                 }}
@@ -393,6 +457,20 @@ export default function Scorecard() {
               >
                 Start new game
               </button>
+              {card.names.some((n) => n.trim()) && (
+                <button
+                  className="full"
+                  onClick={() => {
+                    setCards([
+                      { ...newCard(), count, names: card.names },
+                      ...(length ? cards : history),
+                    ])
+                    close()
+                  }}
+                >
+                  Keep players and start again
+                </button>
+              )}
             </>
           )}
           {modal === 'Game history' && (

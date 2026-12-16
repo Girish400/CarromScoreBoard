@@ -191,22 +191,36 @@ dialog {
   color: inherit;
 }
 .identity label {
-  width: fit-content;
-  max-width: 100%;
+  width: 100%;
+  cursor: text;
+  border: 1px solid #25393233;
+  border-radius: 9px;
+  padding: 0 10px;
+  background: #fff9;
+  transition:
+    background 0.18s,
+    box-shadow 0.18s;
   gap: 6px;
-  margin: 3px 0;
+  margin: 7px 0;
+}
+.identity label:focus-within {
+  box-shadow: 0 0 0 2px var(--ink);
+  background: white;
 }
 .identity input {
-  font-size: 24px;
+  font-size: 21px;
   letter-spacing: -0.7px;
   font-weight: 700;
-  field-sizing: content;
-  max-width: calc(100% - 22px);
+  width: 100%;
+  height: 44px;
+  outline: 0;
   padding: 0;
 }
 .identity input::placeholder {
   color: inherit;
-  opacity: 1;
+  opacity: 0.76;
+  font-size: 16px;
+  letter-spacing: 0;
 }
 .identity svg {
   width: 14px;
@@ -569,6 +583,86 @@ dialog header button {
   }
   .sheet header h2 {
     margin-right: auto;
+  }
+}
+.bounce {
+  animation: hop 0.65s ease-in-out;
+}
+@keyframes hop {
+  0%,
+  100% {
+    translate: 0 0;
+  }
+  32% {
+    translate: 0 -13px;
+    rotate: 16deg;
+  }
+  62% {
+    translate: 0 2px;
+  }
+  80% {
+    translate: 0 -4px;
+  }
+}
+.gain {
+  position: absolute;
+  right: 15px;
+  top: 12px;
+  border-radius: 25px;
+  background: var(--ink);
+  color: white;
+  font-weight: 700;
+  padding: 4px 10px;
+  pointer-events: none;
+  opacity: 0;
+  animation: gain 1.4s ease-out;
+}
+@keyframes gain {
+  0% {
+    opacity: 0;
+    transform: translateY(18px) scale(0.7);
+  }
+  20%,
+  70% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-12px);
+  }
+}
+.win svg {
+  animation: cheer 0.75s ease-out;
+}
+@keyframes cheer {
+  35% {
+    transform: scale(1.55) rotate(-14deg);
+  }
+  70% {
+    transform: scale(1.15) rotate(9deg);
+  }
+}
+@media (max-width: 740px) {
+  .gain {
+    top: auto;
+    bottom: 62px;
+    right: 10px;
+  }
+  .identity label {
+    padding: 0 6px;
+    gap: 3px;
+  }
+  .identity input::placeholder {
+    font-size: 14px;
+  }
+}
+@media (max-width: 385px) {
+  h1 {
+    font-size: 17px;
+  }
+  nav button {
+    padding: 7px;
   }
 }
 @media (prefers-reduced-motion: reduce) {
