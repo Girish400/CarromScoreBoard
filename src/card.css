@@ -632,19 +632,32 @@ dialog header button {
 }
 .piece {
   display: inline-block;
-  width: 32px;
-  aspect-ratio: 350/185;
+  width: 18px;
+  aspect-ratio: 1;
+  border-radius: 50%;
   vertical-align: middle;
   flex: none;
+  background: #fff;
+  box-shadow: 0 0 0 1px #09132466;
+}
+.piece.black {
+  background: #000;
+  box-shadow: 0 0 0 1px #adbed6;
+}
+.piece.queen {
+  background: #ff405c;
+}
+.logo .piece {
+  aspect-ratio: 350/185;
   background: url('./assets/pieces.jpg') no-repeat 9.55% 49.4% / 393.14% 415.14%;
   border-radius: 54% 49% 48% 48% / 49% 47% 51% 51%;
   box-shadow: 0 3px 6px #0007;
 }
-.piece.queen {
+.logo .queen {
   background-position-x: 50%;
   background-size: 401% 415.14%;
 }
-.piece.black {
+.logo .black {
   background-position-x: 90.2%;
   box-shadow:
     0 0 0 1px #b7cae0aa,
@@ -664,22 +677,23 @@ dialog header button {
   z-index: 1;
 }
 .coin {
-  width: 84px;
+  width: 60px;
+  height: auto;
   display: grid;
   place-items: center;
   flex: none;
   gap: 6px;
 }
 .coin .piece {
-  width: 100%;
+  width: 78%;
   grid-area: 1/1;
 }
 .coin .piece:not(:only-of-type) {
-  width: 76%;
-  transform: translate(-15%, -24%);
+  width: 64%;
+  transform: translate(-28%, -14%);
 }
 .coin .piece + .piece {
-  transform: translate(15%, 24%);
+  transform: translate(28%, 14%);
 }
 .coin small {
   color: inherit;
@@ -718,7 +732,7 @@ body {
 }
 td .piece,
 th .piece {
-  width: 26px;
+  width: 14px;
   margin-right: 6px;
 }
 .breaker,
@@ -745,7 +759,7 @@ th .piece {
   color: #a3e6de;
 }
 .lockedBreak .piece {
-  width: 46px;
+  width: 22px;
 }
 .assignments {
   margin-top: 10px;
@@ -819,13 +833,13 @@ dialog .full {
     font-size: 9px;
   }
   .coin .piece:not(:only-of-type) {
-    margin-bottom: 12px;
+    margin-bottom: 10px;
   }
   td .piece,
   th .piece {
     display: block;
     margin: 2px auto;
-    width: 23px;
+    width: 12px;
   }
   .breaker {
     flex-direction: column;
@@ -846,7 +860,7 @@ dialog .full {
     gap: 5px;
   }
   .choices .piece {
-    width: 26px;
+    width: 16px;
   }
   .sheet header button {
     min-height: 42px;
