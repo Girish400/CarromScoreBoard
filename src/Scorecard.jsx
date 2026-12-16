@@ -20,9 +20,17 @@ import { sounds } from './utils/sound'
 import { newCard, nextBreaker, pieceColor, record } from './score'
 import { backup } from './backup'
 
-const key = 'carrom.cards.v1'
+import { loadCards, persist, soundPreference } from './storage'
 const sides = [0, 1]
-const player = (card, i) => card.names[i].trim() || 'Player ' + (i + 1)
+const seatName = (card, i) => card.names[i].trim() || 'Player ' + (i + 1)
+function player(card, i) {
+  const name = seatName(card, i)
+  for (let j = 0; j < card.count; j++) {
+    if (i !== j && seatName(card, j).toLowerCase() === name.toLowerCase())
+      return name + ' (' + (i + 1) + ')'
+  }
+  return name
+}
 const members = (card, i) => (card.count === 2 ? [i] : [i, i + 2])
 const label = (card, i) =>
   members(card, i)
@@ -167,13 +175,13 @@ function Entry({ card, save, audible }) {
 }
 
 export default function Scorecard() {
-  const [cards, setCards] = useState(
-    () => JSON.parse(localStorage.getItem(key)) || [newCard()],
-  )
+  const [initial] = useState(loadCards)
+  const session = useRef({ ...initial })
+  const pendingCard = useRef(null)
+  const [cards, setCards] = useState(initial.cards)
+  const [warning, setWarning] = useState('')
   const [modal, open] = useState('')
-  const [audible, setAudible] = useState(
-    () => localStorage.getItem('carrom.sound') !== 'off',
-  )
+  const [audible, setAudible] = useState(soundPreference)
   const [celebration, setCelebration] = useState(null)
   const [status, setStatus] = useState('')
   const [card, ...history] = cards
@@ -196,23 +204,28 @@ export default function Scorecard() {
     else nameFields.current[next]?.focus()
   }
   useEffect(() => {
-    try {
-      localStorage.setItem(key, JSON.stringify(cards))
-    } catch {
-      queueMicrotask(() => setStatus('Device storage unavailable'))
-      return
-    }
+    const error = persist(session.current, cards)
     let active = true
     const current = cards[0]
     queueMicrotask(() => {
-      if (active) setStatus('Saved on device')
+      if (active) {
+        setWarning(error)
+        setStatus(error ? 'Check storage warning' : 'Saved on device')
+      }
     })
-    const sync = () =>
+    // Flush the previous game if History or New game interrupted its debounce.
+    const pending = pendingCard.current
+    if (!error && pending && pending.id !== current.id)
+      backup(pending, () => {})
+    pendingCard.current =
+      !error && (current.boards.length || current.started) ? current : null
+    const sync = () => {
+      pendingCard.current = null
       backup(current, (s) => {
         if (active) setStatus(s)
       })
-    const timer =
-      current.boards.length || current.started ? setTimeout(sync, 350) : null
+    }
+    const timer = pendingCard.current ? setTimeout(sync, 350) : null
     return () => {
       active = false
       clearTimeout(timer)
@@ -250,7 +263,7 @@ export default function Scorecard() {
             onClick={() => {
               setAudible(!audible)
               if (!audible) sounds.tap()
-              localStorage.setItem('carrom.sound', audible ? 'off' : 'on')
+              soundPreference(!audible)
             }}
           >
             {audible ? <Volume2 /> : <VolumeX />}
@@ -268,6 +281,11 @@ export default function Scorecard() {
         </div>
       </nav>
       <main className="wrap">
+        {(warning || initial.notice) && (
+          <p role="alert" className="win">
+            {warning || initial.notice}
+          </p>
+        )}
         <section className="settings">
           <div className="switch">
             {[2, 4].map((n) => (

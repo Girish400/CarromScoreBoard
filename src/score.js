@@ -24,15 +24,13 @@ export function newCard() {
   }
 }
 
-export function record(card, { breaker, queen, side, men }) {
-  const totals = card.boards.at(-1)?.totals ?? [0, 0]
+export function calculateBoard(count, totals, { breaker, queen, side, men }) {
   if (Math.max(...totals) >= 29) throw Error('Game already finished')
-  if (card.boards.length && breaker !== nextBreaker(card))
-    throw Error('The break must follow clockwise seat order')
   if (
+    ![2, 4].includes(count) ||
     !Number.isInteger(breaker) ||
     breaker < 0 ||
-    breaker >= card.count ||
+    breaker >= count ||
     ![0, 1].includes(queen) ||
     ![0, 1].includes(side) ||
     !Number.isInteger(men) ||
@@ -41,7 +39,7 @@ export function record(card, { breaker, queen, side, men }) {
   )
     throw Error('Invalid board')
   const bonus = totals[queen] >= 24 ? 0 : 5
-  const board = {
+  return {
     breaker,
     queen,
     bonus,
@@ -51,5 +49,12 @@ export function record(card, { breaker, queen, side, men }) {
       (n, i) => n + (queen === i ? bonus : 0) + (side === i ? men : 0),
     ),
   }
+}
+
+export function record(card, entry) {
+  const totals = card.boards.at(-1)?.totals ?? [0, 0]
+  const board = calculateBoard(card.count, totals, entry)
+  if (card.boards.length && board.breaker !== nextBreaker(card))
+    throw Error('The break must follow clockwise seat order')
   return { ...card, boards: [...card.boards, board] }
 }

@@ -204,10 +204,19 @@ for (const count of [2, 4]) {
       '0',
       '5',
     ])
-    await click('History')
-    await click('Close')
-    await page.locator('nav').getByText('New game').click()
-    await click('Start new game')
+    // Switch games before the debounced backup fires.
+    await page.evaluate(async () => {
+      document.querySelector('nav .new').click()
+      await Promise.resolve()
+      document.querySelector('dialog .primary').click()
+    })
+    await expect
+      .poll(
+        () =>
+          writes.at(-1).update.fields.boards.arrayValue.values.at(-1).mapValue
+            .fields.totals.arrayValue.values[0].integerValue,
+      )
+      .toBe('29')
     await click('History')
     await page.locator('.saved').click()
     await expect(page.getByText(team + ' wins with 29 points!')).toBeVisible()
