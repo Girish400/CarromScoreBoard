@@ -4,12 +4,14 @@ import { newCard, record } from '../src/score.js'
 test('Queen cutoff, independent sides and invalid boards', () => {
   const board = { breaker: 0, queen: 0, side: 1, men: 4 }
   for (const n of [23, 24, 28]) {
-    const card = { ...newCard(), boards: [{ totals: [n, 2] }] }
+    const card = { ...newCard(), boards: [{ breaker: 1, totals: [n, 2] }] }
     expect(record(card, board).boards.at(-1).totals).toEqual([
       n === 23 ? 28 : n,
       6,
     ])
   }
+  const first = record(newCard(), board)
+  expect(() => record(first, board)).toThrow(/clockwise/)
   for (const invalid of [
     { men: 0 },
     { men: 10 },
@@ -122,13 +124,37 @@ for (const count of [2, 4]) {
       if (total === 14) {
         await expect(selected).toHaveCount(0)
         await select('Break by', names.at(-1))
+        await expect(selected).toHaveText(names[turn])
+      } else {
+        await expect(page.locator('.lockedBreak b')).toHaveText(names[turn])
+        await expect(
+          page.getByRole('group', { name: 'Break by' }).getByRole('button'),
+        ).toHaveCount(0)
       }
-      await expect(selected).toHaveText(names[turn])
+      await expect(page.locator('.assignments .white + span + b')).toHaveText(
+        turn % 2 === 0 ? team : other,
+      )
+      if (total === 24) {
+        await page.waitForTimeout(350)
+        await page.screenshot({ path: 'test-results/entry' + count + '.png' })
+      }
       await click(team + ' (+' + bonus + ')')
       await select('Board winner', team)
       await click(String(men))
       await fits()
       await click('Save board')
+      const lastRow = page.locator('tr.filled').last()
+      await expect(lastRow.locator('td:nth-child(2) .white')).toHaveCount(1)
+      await expect(
+        lastRow.locator(
+          'td:nth-child(5) .' + (turn % 2 === 0 ? 'white' : 'black'),
+        ),
+      ).toHaveCount(1)
+      await expect(
+        lastRow.locator(
+          'td:nth-child(8) .' + (turn % 2 === 0 ? 'black' : 'white'),
+        ),
+      ).toHaveCount(1)
       await expect(
         page.locator('tr.filled').last().locator('td').nth(1),
       ).toHaveText(names[turn])
@@ -163,15 +189,14 @@ for (const count of [2, 4]) {
       names[2 % count] + ' breaks next',
     )
     await click('Add board')
-    await expect(selected).toHaveText(names[2 % count])
-    await select('Break by', 'Ana')
+    await expect(page.locator('.lockedBreak b')).toHaveText(names[2 % count])
     await click(other + ' (+5)')
     await select('Board winner', team)
     await click('1')
     await click('Save board')
     await expect(page.locator('tr.filled').last().locator('td')).toHaveText([
       '4',
-      'Ana',
+      names[2 % count],
       '0',
       '1',
       '29',

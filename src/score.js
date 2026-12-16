@@ -1,3 +1,8 @@
+export function pieceColor(breaker, side) {
+  if (breaker == null) return null
+  return breaker % 2 === side ? 'white' : 'black'
+}
+
 export function nextBreaker({ boards, count }) {
   const last = boards.at(-1)
   if (!last || last.totals.some((n) => n >= 29)) return null
@@ -22,6 +27,8 @@ export function newCard() {
 export function record(card, { breaker, queen, side, men }) {
   const totals = card.boards.at(-1)?.totals ?? [0, 0]
   if (Math.max(...totals) >= 29) throw Error('Game already finished')
+  if (card.boards.length && breaker !== nextBreaker(card))
+    throw Error('The break must follow clockwise seat order')
   if (
     !Number.isInteger(breaker) ||
     breaker < 0 ||

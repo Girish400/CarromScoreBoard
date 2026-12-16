@@ -8,7 +8,7 @@ import {
   Trophy,
   Pencil,
   Check,
-  Crown,
+  LockKeyhole,
   Users,
   Swords,
   Save,
@@ -17,7 +17,7 @@ import {
   VolumeX,
 } from 'lucide-react'
 import { sounds } from './utils/sound'
-import { newCard, nextBreaker, record } from './score'
+import { newCard, nextBreaker, pieceColor, record } from './score'
 import { backup } from './backup'
 
 const key = 'carrom.cards.v1'
@@ -50,7 +50,18 @@ function Dialog({ title, close, children }) {
   )
 }
 
+function Piece({ color }) {
+  return (
+    <span
+      className={'piece ' + color}
+      role="img"
+      aria-label={color === 'queen' ? 'Red Queen' : color + ' pieces'}
+    />
+  )
+}
+
 function Entry({ card, save, audible }) {
+  const locked = card.boards.length > 0
   const [entry, set] = useState(() => {
     const breaker = nextBreaker(card)
     return breaker === null ? {} : { breaker }
@@ -68,27 +79,58 @@ function Entry({ card, save, audible }) {
           { breaker: 'Break by', queen: 'Queen', side: 'Board winner' }[field]
         }
       >
-        {items.map((item, i) => (
-          <button
-            key={i}
-            aria-pressed={entry[field] === i}
-            onClick={() => choose(field, i)}
-          >
-            {item}
-          </button>
-        ))}
+        {items.map((item, i) => {
+          const color =
+            field === 'breaker'
+              ? (pieceColor(entry.breaker, i % 2) ?? 'white')
+              : pieceColor(entry.breaker, i)
+          return (
+            <button
+              key={i}
+              aria-label={item}
+              aria-description={color ? color + ' pieces' : undefined}
+              aria-pressed={entry[field] === i}
+              onClick={() => choose(field, i)}
+            >
+              {color && <Piece color={color} />}
+              <span>{item}</span>
+            </button>
+          )
+        })}
       </div>
     )
   }
   return (
     <>
       <h3>Break by</h3>
-      {options(
-        'breaker',
-        Array.from({ length: card.count }, (_, i) => player(card, i)),
+      {locked ? (
+        <div className="lockedBreak" role="group" aria-label="Break by">
+          <Piece color="white" />
+          <b>{player(card, entry.breaker)}</b>
+          <LockKeyhole aria-label="Locked" />
+        </div>
+      ) : (
+        options(
+          'breaker',
+          Array.from({ length: card.count }, (_, i) => player(card, i)),
+        )
+      )}
+      {entry.breaker != null && (
+        <div className="assignments">
+          {sides.map((i) => {
+            const color = pieceColor(entry.breaker, i)
+            return (
+              <div key={i}>
+                <Piece color={color} />
+                <span>{color}</span>
+                <b>{label(card, i)}</b>
+              </div>
+            )
+          })}
+        </div>
       )}
       <h3>
-        <Crown /> Who covered the Queen?
+        <Piece color="queen" /> Who covered the Queen?
       </h3>
       {options(
         'queen',
@@ -143,6 +185,7 @@ export default function Scorecard() {
   const change = (patch) => setCards([{ ...card, ...patch }, ...history])
   const mode = count === 2 ? 'Player' : 'Team'
   const upcoming = nextBreaker(card)
+  const displayBreaker = upcoming ?? boards.at(-1)?.breaker
   const nameFields = useRef([])
   const order = sides.flatMap((i) => members(card, i))
   function advanceName(e, j) {
@@ -195,9 +238,9 @@ export default function Scorecard() {
         <div className="wrap">
           <h1>
             <span className="logo">
-              <i />
-              <i />
-              <i />
+              <Piece color="white" />
+              <Piece color="queen" />
+              <Piece color="black" />
             </span>
             Carrom Scorecard
           </h1>
@@ -299,7 +342,7 @@ export default function Scorecard() {
               <div className="points">
                 <strong key={score[i]}>{score[i]}</strong> / 29
               </div>
-              <i
+              <div
                 key={score[i]}
                 className={
                   'coin' +
@@ -308,7 +351,19 @@ export default function Scorecard() {
                     ? ' bounce'
                     : '')
                 }
-              />
+              >
+                {displayBreaker == null ? (
+                  <>
+                    <Piece color="white" />
+                    <Piece color="black" />
+                  </>
+                ) : (
+                  <>
+                    <Piece color={pieceColor(displayBreaker, i)} />
+                    <small>{pieceColor(displayBreaker, i)}</small>
+                  </>
+                )}
+              </div>
               {celebration &&
                 celebration === boards.at(-1) &&
                 score[i] > (boards.at(-2)?.totals[i] ?? 0) && (
@@ -356,8 +411,9 @@ export default function Scorecard() {
           {upcoming !== null && (
             <div role="status" className="upcoming">
               <RotateCw key={length} />
+              <Piece color="white" />
               <b>{player(card, upcoming)} breaks next</b>
-              <span>Board {length + 1}</span>
+              <span className="boardNo">Board {length + 1}</span>
             </div>
           )}
           <table>
@@ -367,7 +423,6 @@ export default function Scorecard() {
                 <th rowSpan="2">Break by</th>
                 {sides.map((i) => (
                   <th key={i} className={'t' + i} colSpan="3">
-                    <i />
                     {label(card, i)}
                   </th>
                 ))}
@@ -376,7 +431,7 @@ export default function Scorecard() {
                 {sides.map((i) =>
                   ['Queen', '# C/M', 'Grand total'].map((v, k) => (
                     <th key={i + v}>
-                      {k === 0 && <i className="red" />}
+                      {k === 0 && <Piece color="queen" />}
                       {v}
                     </th>
                   )),
@@ -391,14 +446,19 @@ export default function Scorecard() {
                   return (
                     <tr key={n} className={b ? 'filled' : ''}>
                       <td>{n + 1}</td>
-                      <td>{b && player(card, b.breaker)}</td>
+                      <td>
+                        {b && (
+                          <div className="breaker">
+                            <Piece color="white" />
+                            {player(card, b.breaker)}
+                          </div>
+                        )}
+                      </td>
                       {sides.map((i) => [
                         <td key={'q' + i}>
                           {b && (
                             <>
-                              {b.queen === i && (
-                                <i title="Queen covered" className="red" />
-                              )}
+                              {b.queen === i && <Piece color="queen" />}
                               {b.queen === i ? b.bonus : 0}
                             </>
                           )}
@@ -406,7 +466,14 @@ export default function Scorecard() {
                         <td key={'m' + i}>
                           {b && (b.side === i ? b.men : 0)}
                         </td>,
-                        <td key={'t' + i}>{b?.totals[i]}</td>,
+                        <td key={'t' + i}>
+                          {b && (
+                            <>
+                              <Piece color={pieceColor(b.breaker, i)} />
+                              {b.totals[i]}
+                            </>
+                          )}
+                        </td>,
                       ])}
                     </tr>
                   )
@@ -514,8 +581,9 @@ export default function Scorecard() {
               <p>
                 Choose the first breaker. Singles alternate. In doubles, the
                 break moves clockwise through seats 1, 2, 3 and 4. Partners sit
-                opposite. If you change the selected breaker, the next turn
-                follows that player.
+                opposite. The breaking side plays white and the other side plays
+                black. After the first board the breaker is locked. Undo back to
+                the first board to correct the starting player.
               </p>
               <p>
                 Cover the Queen before clearing the final coin. The red marker
